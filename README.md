@@ -1,6 +1,18 @@
-# spen-remote
+<p align="center">
+  <img src="assets/logo.png" alt="spen-remote logo" width="160" />
+</p>
 
-Turn your **Samsung Galaxy S26 Ultra + S-Pen** (or any S-Pen device) into a low-latency wireless Linux graphics tablet over local WiFi — with **zero external Python dependencies** and **no Android app install required**.
+<h1 align="center">spen-remote</h1>
+
+<p align="center">
+  Turn your <strong>Samsung Galaxy S26 Ultra + S-Pen</strong> (or any S-Pen device) into a low-latency wireless Linux graphics tablet over local WiFi — with <strong>zero external Python dependencies</strong> and <strong>no Android app install required</strong>.
+</p>
+
+<p align="center">
+  <a href="https://github.com/kanishkaganguly/spen-remote/releases/latest"><img src="https://img.shields.io/github/v/release/kanishkaganguly/spen-remote?style=flat-square&color=2dd4bf" alt="Latest Release" /></a>
+  <img src="https://img.shields.io/badge/python-3.8%2B%20stdlib%20only-818cf8?style=flat-square" alt="Python 3.8+ stdlib only" />
+  <img src="https://img.shields.io/badge/platform-Linux%20uinput-1e293b?style=flat-square" alt="Linux uinput" />
+</p>
 
 Your Linux PC creates a virtual Wacom-compatible stylus & eraser directly via `/dev/uinput` (pure Python stdlib `ioctl`s) and serves a fullscreen OLED-dark web drawing pad (PWA) to your phone.
 
