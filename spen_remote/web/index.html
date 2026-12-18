@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <title>S-Pen Remote</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="handed-right">
+  <div id="app" class="app-shell">
+    <!-- Collapsible Touch-Only Express Key Rail -->
+    <aside id="rail" class="rail" aria-label="Express Keys">
+      <div class="rail-group rail-top">
+        <button id="btnStatus" class="rail-btn status-pill" title="Connection &amp; Settings">
+          <span id="statusDot" class="dot disconnected"></span>
+          <span id="statusRtt" class="tiny-label">--</span>
+        </button>
+
+        <button id="btnFullscreen" class="rail-btn" title="Toggle Fullscreen">
+          <span class="icon">⛶</span>
+          <span class="tiny-label">Full</span>
+        </button>
+
+        <button id="btnSettings" class="rail-btn" title="Settings">
+          <span class="icon">⚙</span>
+          <span class="tiny-label">Setup</span>
+        </button>
+      </div>
+
+      <div class="rail-group rail-tools">
+        <button id="btnEraser" class="rail-btn" title="Toggle Eraser (BTN_TOOL_RUBBER)">
+          <span class="icon">⌫</span>
+          <span class="tiny-label">Erase</span>
+        </button>
+
+        <button class="rail-btn shortcut-btn" data-action="undo" title="Undo (Ctrl+Z)">
+          <span class="icon">↶</span>
+          <span class="tiny-label">Undo</span>
+        </button>
+
+        <button class="rail-btn shortcut-btn" data-action="redo" title="Redo (Ctrl+Shift+Z)">
+          <span class="icon">↷</span>
+          <span class="tiny-label">Redo</span>
+        </button>
+
+        <button class="rail-btn hold-btn" data-hold="space" title="Hold Space to Pan">
+          <span class="icon">✋</span>
+          <span class="tiny-label">Pan</span>
+        </button>
+
+        <button class="rail-btn shortcut-btn" data-action="brush_up" title="Brush Larger (])">
+          <span class="icon">+</span>
+          <span class="tiny-label">Size+</span>
+        </button>
+
+        <button class="rail-btn shortcut-btn" data-action="brush_down" title="Brush Smaller ([)">
+          <span class="icon">−</span>
+          <span class="tiny-label">Size−</span>
+        </button>
+      </div>
+
+      <div class="rail-group rail-bottom">
+        <button id="btnMonitorCycle" class="rail-btn" title="Switch Monitor">
+          <span class="icon">🖥</span>
+          <span id="monitorShort" class="tiny-label">Disp</span>
+        </button>
+
+        <button id="btnZen" class="rail-btn" title="Hide Rail (Zen Mode)">
+          <span class="icon">◂</span>
+          <span class="tiny-label">Hide</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Floating reveal button when rail is collapsed -->
+    <button id="btnRevealRail" class="reveal-pill hidden" title="Show Express Rail">
+      <span id="revealDot" class="dot disconnected"></span>
+      <span>Keys</span>
+    </button>
+
+    <!-- Drawing Pad Stage -->
+    <main id="padStage" class="pad-stage">
+      <div id="padSurface" class="pad-surface grid-on">
+        <canvas id="inkCanvas"></canvas>
+
+        <!-- Minimal HUD badge inside pad corner (pointer-events: none) -->
+        <div id="padHud" class="pad-hud">
+          <span id="hudMode">PEN</span>
+          <span id="hudMonitor">--</span>
+          <span id="hudPressure">0%</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Drawer / Modal -->
+  <div id="settingsBackdrop" class="modal-backdrop hidden">
+    <section class="modal-panel" role="dialog" aria-label="S-Pen Remote Settings">
+      <header class="modal-header">
+        <h2>S-Pen Remote</h2>
+        <button id="btnCloseSettings" class="close-btn" aria-label="Close">✕</button>
+      </header>
+
+      <div class="modal-body">
+        <!-- Target Monitor -->
+        <div class="setting-block">
+          <div class="setting-row-head">
+            <label>Target Monitor</label>
+            <button id="btnRefreshMonitors" class="chip-btn">↻ Refresh</button>
+          </div>
+          <div id="monitorList" class="chip-group"></div>
+        </div>
+
+        <!-- Writing Zone / Area Scale -->
+        <div class="setting-block">
+          <div class="setting-row-head">
+            <label>Active Screen Area <span id="scaleLabel" class="muted">100%</span></label>
+            <button id="btnCenterZone" class="chip-btn">Center</button>
+          </div>
+          <div class="chip-group" id="scaleChips">
+            <button class="chip-btn" data-scale="1">Full (100%)</button>
+            <button class="chip-btn" data-scale="0.75">75%</button>
+            <button class="chip-btn" data-scale="0.5">50% Write</button>
+            <button class="chip-btn" data-scale="0.35">35% Detail</button>
+          </div>
+          <div id="zonePreview" class="zone-preview hidden" title="Drag to reposition writing zone on monitor">
+            <div id="zoneBox" class="zone-box"></div>
+            <span class="zone-hint">Drag box to move writing zone</span>
+          </div>
+        </div>
+
+        <!-- Aspect Lock & Visuals -->
+        <div class="setting-block">
+          <label>Pad Geometry &amp; OLED Visuals</label>
+          <div class="toggle-grid">
+            <label class="toggle-item">
+              <input type="checkbox" id="chkAspectLock" checked />
+              <span>Lock Aspect Ratio</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="chkGrid" checked />
+              <span>Faint Dot Grid</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="chkAllowTouch" />
+              <span>Allow Finger Draw</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="chkHud" checked />
+              <span>Corner HUD</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Local Visual Feedback -->
+        <div class="setting-block">
+          <label>Local Pad Feedback</label>
+          <div class="chip-group" id="visualChips">
+            <button class="chip-btn" data-visual="ink">Fading Ink</button>
+            <button class="chip-btn" data-visual="dot">Hover Dot Only</button>
+            <button class="chip-btn" data-visual="black">Pure Black OLED</button>
+          </div>
+        </div>
+
+        <!-- Pressure Curve -->
+        <div class="setting-block">
+          <label>Pressure Curve</label>
+          <div class="chip-group" id="pressureChips">
+            <button class="chip-btn" data-gamma="0.65">Soft</button>
+            <button class="chip-btn" data-gamma="1">Linear</button>
+            <button class="chip-btn" data-gamma="1.45">Firm</button>
+          </div>
+        </div>
+
+        <!-- S-Pen Side Button -->
+        <div class="setting-block">
+          <label>S-Pen Side Button</label>
+          <div class="chip-group" id="sideBtnChips">
+            <button class="chip-btn" data-side="right">Right-Click</button>
+            <button class="chip-btn" data-side="eraser">Hold Eraser</button>
+            <button class="chip-btn" data-side="middle">Middle-Click</button>
+          </div>
+          <p class="hint-text">
+            Tip: If pressing the S-Pen button while hovering opens Samsung Air Command, disable
+            <em>Settings → Advanced features → S Pen → Air Command → Open Air command with Pen button</em>.
+          </p>
+        </div>
+
+        <!-- Handedness -->
+        <div class="setting-block">
+          <label>Express Key Rail Side</label>
+          <div class="chip-group" id="handedChips">
+            <button class="chip-btn" data-handed="right">Left Rail (Right-Handed)</button>
+            <button class="chip-btn" data-handed="left">Right Rail (Left-Handed)</button>
+          </div>
+        </div>
+
+        <!-- Extra Shortcuts -->
+        <div class="setting-block">
+          <label>Quick Shortcuts</label>
+          <div class="chip-group">
+            <button class="chip-btn shortcut-btn" data-action="save">Save (Ctrl+S)</button>
+            <button class="chip-btn shortcut-btn" data-action="zoom_in">Zoom +</button>
+            <button class="chip-btn shortcut-btn" data-action="zoom_out">Zoom −</button>
+            <button class="chip-btn shortcut-btn" data-action="zoom_reset">Zoom 100%</button>
+            <button class="chip-btn shortcut-btn" data-action="escape">Esc</button>
+            <button class="chip-btn shortcut-btn" data-action="delete">Del</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
